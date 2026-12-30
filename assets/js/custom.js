@@ -1,5 +1,9 @@
 /* Blog reading-experience enhancements: progress bar, back-to-top, TOC scrollspy,
-   article sidebar layout, day/night theme watcher. */
+   article sidebar layout, day/night theme watcher.
+   visual-design-review merge (t5): top meta + reading time (IA-1),
+   reduced-motion guards (P1-1), scrollspy position fix + hysteresis +
+   sidebar auto-scroll (P1-2/P2-2/P2-6), compositor progress bar (P2-1),
+   view-transition theme switch (P2-4). CSS side: assets/css/visual.css. */
 (function () {
   "use strict";
 
@@ -31,6 +35,39 @@
     wrap.classList.add("has-sidebar");
   })();
 
+  /* ---------- article top meta + reading time (IA-1) ---------- */
+  /* Move the date/updated meta line from the article footer up into the page
+     header (right under the title) and append a reading-time estimate, so the
+     freshness signal is visible without scrolling past the whole article.
+     Markup-only; styles live in visual.css (.page__meta--top). */
+  (function initTopMeta() {
+    var header = document.querySelector(".page header");
+    var foot = document.querySelector(".page__meta:not(.page__meta--top)");
+    if (!header || !foot) return;
+
+    var topMeta = document.createElement("p");
+    topMeta.className = "page__meta page__meta--top";
+    topMeta.innerHTML = foot.innerHTML;
+    header.appendChild(topMeta);
+    if (foot.parentNode) foot.parentNode.removeChild(foot);
+
+    /* Reading-time estimate: ~200 wpm latin, ~400 chars/min CJK. */
+    var content = document.querySelector(".page__content");
+    if (!content) return;
+    var text = content.textContent || "";
+    var latin = (text.match(/[A-Za-z0-9]+/g) || []).length;
+    var cjk = (text.match(/[\u4e00-\u9fff]/g) || []).length;
+    var mins = Math.max(1, Math.round(latin / 200 + cjk / 400));
+    var sep = document.createElement("span");
+    sep.className = "sep";
+    sep.textContent = "\u00b7";
+    var rt = document.createElement("span");
+    rt.className = "reading-time";
+    rt.textContent = mins + " min read";
+    topMeta.appendChild(sep);
+    topMeta.appendChild(rt);
+  })();
+
   /* ---------- reading progress bar ---------- */
   var bar = document.createElement("div");
   bar.id = "reading-progress";
@@ -47,8 +84,23 @@
     'stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<path d="M12 19V5M5 12l7-7 7 7"/></svg>';
   document.body.appendChild(topBtn);
+
+  /* prefers-reduced-motion (P1-1 3a): evaluated per click so a session-long
+     OS-setting flip is honored; the CSS scroll-behavior:auto fallback cannot
+     govern JS-explicit behavior. */
+  var reduceMotionQuery = window.matchMedia
+    ? window.matchMedia("(prefers-reduced-motion: reduce)")
+    : null;
+
+  function prefersReducedMotion() {
+    return !!(reduceMotionQuery && reduceMotionQuery.matches);
+  }
+
   topBtn.addEventListener("click", function () {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({
+      top: 0,
+      behavior: prefersReducedMotion() ? "auto" : "smooth"
+    });
   });
 
   /* ---------- TOC scrollspy ---------- */
@@ -63,31 +115,74 @@
     })
     .filter(Boolean);
 
+  /* [P2-1] Compositor-only progress: scaleX instead of width — paired with
+     visual.css §2, they ship together (either alone makes the bar invisible).
+     Writes no longer pollute layout; the per-frame reads stay clean. */
   function updateProgress() {
+    if (!bar) return;
     var doc = document.documentElement;
     var max = doc.scrollHeight - doc.clientHeight;
     var y = window.scrollY || doc.scrollTop || 0;
     var pct = max > 0 ? y / max : 0;
-    bar.style.width = Math.min(1, Math.max(0, pct)) * 100 + "%";
+    pct = Math.min(1, Math.max(0, pct));
+    bar.style.transform = "scaleX(" + pct + ")";
   }
+
+  /* [P1-2/P2-2/P2-6] Chrome state. Scrollspy now measures with
+     getBoundingClientRect().top + scrollY: the old el.offsetTop was wrong
+     because the theme makes .page__content position:relative, so it became
+     the offsetParent and every highlight switched ~200-350px early. Also:
+     class toggles only when the active item actually changes (was 21
+     classList ops per frame), back-to-top hysteresis (show >500 / hide <400
+     kills the boundary flicker), and the active entry auto-scrolls into the
+     sticky sidebar. The theme's own Gumshoe sidebar auto-scroll is dead code
+     here (aside lacks .sticky); visual.css §3 neutralizes its li.active
+     visual leak while the two systems are briefly out of sync. */
+  var b2tShown = false;
+  var lastActiveLink = null;
 
   function updateChrome() {
     var y = window.scrollY || 0;
-    topBtn.classList.toggle("show", y > 500);
+
+    if (!b2tShown && y > 500) {
+      b2tShown = true;
+      topBtn.classList.add("show");
+    } else if (b2tShown && y < 400) {
+      b2tShown = false;
+      topBtn.classList.remove("show");
+    }
 
     if (headings.length) {
       var pos = y + 140;
       var current = null;
       for (var i = 0; i < headings.length; i++) {
-        if (headings[i].el.offsetTop <= pos) current = headings[i];
+        var top = headings[i].el.getBoundingClientRect().top + y;
+        if (top <= pos) current = headings[i];
         else break;
       }
-      for (var j = 0; j < tocLinks.length; j++) {
-        tocLinks[j].classList.toggle(
-          "active",
-          current !== null && tocLinks[j] === current.link
-        );
+      if (current && current.link !== lastActiveLink) {
+        lastActiveLink = current.link;
+        for (var j = 0; j < tocLinks.length; j++) {
+          tocLinks[j].classList.toggle("active", tocLinks[j] === current.link);
+        }
+        scrollActiveIntoView(current.link);
       }
+    }
+  }
+
+  /* Scroll the active TOC link into the sidebar's own scrollport — instant
+     scrollTop (no animation, naturally reduced-motion compliant; never
+     scrollIntoView, so the page itself is never dragged). No-op when the
+     sidebar is not a scroll container (<64em layout). */
+  function scrollActiveIntoView(link) {
+    var aside = document.querySelector(".post-layout .sidebar__right");
+    if (!aside || aside.scrollHeight <= aside.clientHeight + 1) return;
+    var itemRect = link.getBoundingClientRect();
+    var asideRect = aside.getBoundingClientRect();
+    if (itemRect.top < asideRect.top) {
+      aside.scrollTop -= asideRect.top - itemRect.top + 8;
+    } else if (itemRect.bottom > asideRect.bottom) {
+      aside.scrollTop += itemRect.bottom - asideRect.bottom + 8;
     }
   }
 
@@ -116,12 +211,30 @@
     return hour >= 6 && hour < 18 ? "light" : "dark";
   }
 
+  /* [P2-4] Cross-fade the whole page when the clock flips the theme (View
+     Transitions: Chrome/Edge 111+, Safari 18+). Unsupported browsers and
+     reduced-motion users fall through to the old hard switch — zero
+     regression. Known cosmetic: the giscus iframe re-skins ~instantly during
+     the fade (postMessage carries no transition); 0.3s blemish, accepted.
+     The themechange dispatch below is unchanged. */
   function applyTheme(theme) {
-    document.documentElement.setAttribute("data-theme", theme);
-    var cs = document.querySelector('meta[name="color-scheme"]');
-    if (cs) cs.setAttribute("content", theme);
-    var tc = document.querySelector('meta[name="theme-color"]');
-    if (tc) tc.setAttribute("content", theme === "light" ? "#eff1f5" : "#11111b");
+    var root = document.documentElement;
+    var commit = function () {
+      root.setAttribute("data-theme", theme);
+      var cs = document.querySelector('meta[name="color-scheme"]');
+      if (cs) cs.setAttribute("content", theme);
+      var tc = document.querySelector('meta[name="theme-color"]');
+      if (tc) tc.setAttribute("content", theme === "light" ? "#eff1f5" : "#11111b");
+    };
+    if (!prefersReducedMotion() && typeof document.startViewTransition === "function") {
+      try {
+        document.startViewTransition(commit);
+        return;
+      } catch (e) {
+        /* fall through to hard switch */
+      }
+    }
+    commit();
   }
 
   var currentTheme = themeForNow();
@@ -135,4 +248,65 @@
       );
     }
   }, 60000);
+
+  /* ---------- reduced-motion anchor guard (P1-1 3b) ---------- */
+  /* The theme bundle's SmoothScroll animates every in-page anchor click;
+     its reduced-motion branch uses a bare matchMedia("(prefers-reduced-
+     motion)") query (no value) whose engine behavior is unverified. This
+     capture-phase guard runs before it and only acts when the system
+     setting is definitively reduce: instant jump, 20px offset (matching
+     SmoothScroll), empty hash → top, URL and focus semantics preserved.
+     Normal users are untouched (SmoothScroll still handles them).
+     Known residue: popstate (back/forward hash) still animates — bundle-
+     level, out of scope. */
+  document.addEventListener(
+    "click",
+    function (event) {
+      if (!prefersReducedMotion()) return;
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      var link =
+        event.target && event.target.closest
+          ? event.target.closest('a[href*="#"]')
+          : null;
+      if (!link || link.hasAttribute("data-scroll-ignore")) return;
+      if (link.hostname !== location.hostname) return;
+      if (link.pathname !== location.pathname) return;
+      var hash;
+      try {
+        hash = decodeURIComponent(link.hash);
+      } catch (e) {
+        hash = link.hash;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      if (hash === "" || hash === "#") {
+        window.scrollTo(0, 0); /* instant; matches SmoothScroll topOnEmptyHash */
+        return;
+      }
+      var target;
+      try {
+        target = document.querySelector(hash);
+      } catch (e) {
+        target = null;
+      }
+      if (!target) return;
+      var doc = document.documentElement;
+      var max = doc.scrollHeight - doc.clientHeight;
+      var targetTop =
+        target.getBoundingClientRect().top +
+        (window.scrollY || doc.scrollTop || 0) -
+        20; /* SmoothScroll offset:20 */
+      window.scrollTo(0, Math.min(Math.max(0, targetTop), Math.max(0, max)));
+    },
+    true /* capture: runs before SmoothScroll's bubble-phase handler */
+  );
 })();

@@ -1,0 +1,697 @@
+/* ==========================================================================
+   visual.css — merged visual-design-review layer (typography + color + IA + motion)
+   Site: gk-lucky.github.io · baseline: visual-pass @ f4f82e6
+   Loaded AFTER main.css (see _includes/head.html); every rule here overrides
+   the theme/custom layer by source order at equal specificity, so this file
+   must stay after main.css in the cascade. Pure CSS (no SCSS nesting).
+
+   Structure (finding ids refer to vis-review-{domain}.md):
+     A. COLOR      color.css §1–§14        (2×P0 / 5×P1 / 7×P2)
+     B. TYPOGRAPHY typography.css          (P1-1 / P1-3 / P2-1 / P2-3…P2-9)
+     C. IA         ia.css IA-1…IA-12 + optional date prominence
+     D. MOTION     motion.css §2–§8        (§8 kept commented / rejected)
+     E. REDUCED-MOTION  motion.css §1      — MUST remain physically last:
+        it suppresses every transition/animation declared above and in main.css.
+
+   Dedup adjudications (integrator):
+   - --ck-faint: COLOR §2 values win (dark #7f849c = 5.07:1, light #64687e =
+     4.86:1) over typography P1-2 (#7d8299/#666a7d) — higher verified ratios,
+     official Mocha overlay1 / Latte-family pick. typography P1-2 block omitted.
+   - h2 border-bottom: typography P2-2 and color §14 propose IDENTICAL values;
+     kept once here (color §14). typography P2-2 block omitted.
+   - Light inline code: typography P1-3 #1a5cd8 (4.70:1) kept — captain ruling:
+     highest verified value wins (color §3's --ck-accent #1859e0 gives 4.69:1
+     on the same tint; the accent variable itself is still fixed by §3 below).
+   - #cceff0 TOC leak: MOTION §3 adopted (theme `.toc .active a` hits the
+     Gumshoe li.active path which the custom layer's a.active reset misses).
+   ========================================================================== */
+
+/* ==========================================================================
+   A. COLOR DOMAIN — vis-proposals/color.css §1–§14
+   ========================================================================== */
+
+/* §1 [P0-1] light article title: theme .page__title a{color:#eaeaea} has no
+   light override → 1.06:1 on #eff1f5. Fixed to #40435e = 8.51:1 (deeper than
+   body 7.06, mirroring the dark side's strong tier). */
+html[data-theme="light"] .page__title a {
+  color: #40435e;
+}
+
+/* §2 [P0-2] faint tier: was dark #6c7086 (3.84 bg / 4.01 footer) and light
+   #8c8fa1 (2.83 / 2.65) — all < 4.5 AA. New: dark #7f849c (5.07 / 5.30),
+   light #64687e (4.86 / 4.55). Staircase text > muted > faint preserved.
+   Consumers via var(--ck-faint): .page__meta, .post-list__meta, .toc
+   .nav__title, .page__footer-copyright, .post-list__empty, .post-stats__label.
+   (Supersedes typography P1-2 — see header dedup notes.) */
+:root {
+  --ck-faint: #7f849c;
+}
+
+html[data-theme="light"] {
+  --ck-faint: #64687e;
+  /* §3 [P1-1] light accent #1e66f5 = 4.34:1 (links/TOC-active/stats all < 4.5;
+     inline-code tint 3.92). New #1859e0: bg 5.24, code tint 4.69, focus ring
+     on surface2 3.84 ≥ UI 3. Hue unchanged, one step deeper. */
+  --ck-accent: #1859e0;
+}
+
+/* §4 [P1-2] light hover text off accent2: #179299 = 3.31 fails AA for small
+   hover text → #0e737a = 4.95. accent2 stays for decorative uses
+   (blockquote border, progress gradient, nav underline gradient — UI 3:1 ok). */
+html[data-theme="light"] .page__footer-copyright a:hover,
+html[data-theme="light"] .page__footer-follow a:hover,
+html[data-theme="light"] .pagination a:hover {
+  color: #0e737a;
+}
+
+/* §5 [P1-3] focus ring convergence: theme a:focus,button:focus{outline:thin
+   dotted #00adb5; outline:5px auto #00adb5} — off-palette teal, 2.43:1 on
+   light (< UI 3), double ring on mouse click (custom focus-visible only
+   covers keyboard). Kill non-keyboard rings; form focus (defensive — no
+   forms on this site) goes through the accent variable. */
+a:focus:not(:focus-visible),
+button:focus:not(:focus-visible) {
+  outline: none;
+}
+
+input:focus,
+textarea:focus {
+  border-color: var(--ck-accent);
+}
+
+/* §6 [P1-4] code comment color: #6c7086 on #181825 = 3.59 (code blocks stay
+   dark in both themes → same defect both). New #8a8fa8 = 5.50, keeps the
+   "comments are the dimmest" semantics. Covers the comment family + .gp. */
+.highlight .c, .highlight .ch, .highlight .cm, .highlight .c1, .highlight .cs,
+.highlight .gp {
+  color: #8a8fa8;
+}
+
+/* §7 [P1-5] link-state discipline. ① theme a:visited{#699ea0} (0,1,1) beats
+   .post-list__title (0,1,0) → visited home titles drift off-palette (light
+   2.65 fails). Counter with (0,2,0). ② skin a{#8cd2d5}/a:hover{#a9dde0} =
+   1.51/≈1.4 on light — no visible instance today, but any uncovered link
+   would vanish; :where() has zero specificity and only catches unclaimed
+   links, perturbing no covered rule. */
+.post-list__title:visited {
+  color: var(--ck-text);
+}
+
+:where(a),
+:where(a:visited),
+:where(a:hover),
+:where(a:active) {
+  color: var(--ck-accent);
+}
+
+/* §8 [P2-1] dark-only hard-coded blues/shadows get light equivalents.
+   Underline α0.85 → composite 4.04:1 (near-solid, perceptible). NOTE:
+   .clipboard-copy-button:hover's rgba(137,180,250,0.45) is deliberately
+   untouched — that button sits on the dark code block in BOTH themes. */
+html[data-theme="light"] .page__content a:hover {
+  text-decoration-color: rgba(24, 89, 224, 0.85);
+}
+
+html[data-theme="light"] .pagination a:hover {
+  border-color: rgba(24, 89, 224, 0.45);
+}
+
+html[data-theme="light"] #back-to-top {
+  box-shadow: 0 8px 24px rgba(76, 79, 105, 0.16);
+}
+
+html[data-theme="light"] #back-to-top:hover {
+  border-color: rgba(24, 89, 224, 0.5);
+}
+
+html[data-theme="light"] .author__avatar img:hover {
+  border-color: rgba(24, 89, 224, 0.5);
+}
+
+html[data-theme="light"] #reading-progress {
+  box-shadow: 0 0 10px rgba(24, 89, 224, 0.25);
+}
+
+/* §9 [P2-2] theme html{background-color:#252a34} residue: on short pages /
+   overscroll the canvas below the body box shows #252a34 vs #11111b.
+   Variable-driven → auto-adapts to both themes. */
+html {
+  background-color: var(--ck-bg);
+}
+
+/* §10 [P2-3] light nav hover: dropdown keeps theme dark block + #51555d
+   arrow; main nav had no color feedback on light. All three fixed with the
+   new accent family. */
+html[data-theme="light"] .greedy-nav a:hover {
+  color: #1859e0;
+}
+
+html[data-theme="light"] .greedy-nav .hidden-links a:hover {
+  color: #1859e0;
+  background: #e6e9ef;
+}
+
+html[data-theme="light"] .greedy-nav .hidden-links::before {
+  border-color: rgba(76, 79, 105, 0.35) transparent;
+}
+
+/* §11 [P2-4] scrollbar thumb was dark #45475a = 2.06 / light #ccd0da = 1.37
+   (both < UI 3:1). New: dark #6c7086 (3.84) / hover #7f849c (5.07); light
+   #84889c (3.10) / hover #7b7f93 (3.50). scrollbar-color added for Firefox
+   (webkit ignores it — no conflict). */
+::-webkit-scrollbar-thumb {
+  background: #6c7086;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #7f849c;
+}
+
+html {
+  scrollbar-color: #6c7086 #11111b;
+}
+
+html[data-theme="light"] ::-webkit-scrollbar-thumb {
+  background: #84889c;
+}
+
+html[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
+  background: #7b7f93;
+}
+
+html[data-theme="light"] {
+  scrollbar-color: #84889c #eff1f5;
+}
+
+/* §12 [P2-5] u/ins/abbr underline #eaeaea = 1.06:1 on light (latent — 0
+   current uses). Decorative lines need visibility, not 4.5: #7b7f93 = 3.50. */
+html[data-theme="light"] u,
+html[data-theme="light"] ins {
+  border-bottom-color: #7b7f93;
+}
+
+html[data-theme="light"] abbr[title] {
+  border-bottom-color: #7b7f93;
+}
+
+/* §13 [P2-6] copied-state icon #a6e3a1 on light surface2 #ccd0da = 1.04
+   (invisible). New #265c42 = 5.05, keeps "success = green". Dark side
+   (#a6e3a1 on #313244 = 8.46) unchanged. */
+html[data-theme="light"] .clipboard-copy-button.copied .copied {
+  color: #265c42;
+}
+
+/* §14 [P2-7] h2 underline: composite was 1.21 (dark) / 1.24 (light) — a
+   hairline with no scan-anchor value. Deepened two steps but NOT to 3:1 —
+   heading underlines are not UI components. (Identical to typography P2-2;
+   kept once per dedup adjudication.) */
+.page__content h2 {
+  border-bottom-color: rgba(205, 214, 244, 0.16); /* dark: 1.21 → 1.46 */
+}
+
+html[data-theme="light"] .page__content h2 {
+  border-bottom-color: rgba(76, 79, 105, 0.22); /* light: 1.24 → 1.40 */
+}
+
+/* ==========================================================================
+   B. TYPOGRAPHY DOMAIN — vis-proposals/typography.css
+   (P1-2 faint and P2-2 h2-border deduped into COLOR §2 / §14 above)
+   ========================================================================== */
+
+/* [P1-1] Language-aware measure: Latin-dominant default 35rem (≈74.5
+   chars/line at the measured 0.470em/char model — inside the 45–75 target;
+   700px at the 20px ≥64em root, matching the owner's original 700–750px
+   request). :lang(zh) restores 46rem (46 CJK chars/line). Old 46rem measured
+   ≈98 chars/line (+31% over target). Mirrors main.scss:216-254 structure
+   (base wrap / has-sidebar container / sibling cap / grid track); the
+   :lang(zh) branch has higher specificity and activates only with lang="zh…"
+   content (site is currently 100% English → inert until then). */
+.page .page__inner-wrap {
+  max-width: 35rem;
+}
+
+@media (min-width: 64em) {
+  .page .page__inner-wrap.has-sidebar {
+    max-width: 51.5rem; /* 35rem article + 3rem gap + 13.5rem sidebar */
+  }
+
+  .page .page__inner-wrap.has-sidebar > .page__header,
+  .page .page__inner-wrap.has-sidebar > *:not(.post-layout):not(.page__content):not(.page__footer) {
+    max-width: 35rem;
+  }
+
+  .post-layout {
+    grid-template-columns: minmax(0, 35rem) 13.5rem;
+  }
+}
+
+:lang(zh) .page .page__inner-wrap {
+  max-width: 46rem;
+}
+
+:lang(zh) .page .page__inner-wrap.has-sidebar {
+  max-width: 62.5rem;
+}
+
+:lang(zh) .page .page__inner-wrap.has-sidebar > .page__header,
+:lang(zh) .page .page__inner-wrap.has-sidebar > *:not(.post-layout):not(.page__content):not(.page__footer) {
+  max-width: 46rem;
+}
+
+:lang(zh) .post-layout {
+  grid-template-columns: minmax(0, 46rem) 13.5rem;
+}
+
+/* [P1-3] light inline code: #1e66f5 on composite tint rgb(222,230,245) =
+   3.91:1 (71 instances, 17.2px regular weight needs 4.5). New #1a5cd8 =
+   4.70:1 — highest verified value for this item (captain ruling). Background/
+   border unchanged. Dark (#b6c9f7, 9.4:1) untouched. */
+html[data-theme="light"] .page__content :not(pre) > code {
+  color: #1a5cd8;
+}
+
+/* [P2-1] Heading steps: h3/h4 were 1.095× apart and h4 only 1.05× body
+   (1–2px differences, nearly indistinguishable). Desktop h3 → 1.25rem,
+   h4 → 1.1rem (h3/h4 = 1.136×, h4/body = 1.1×); mobile h3 → 1.15rem,
+   h4 → 1.05rem. h2 keeps its border + 2.4rem top-margin structural cue. */
+.page__content h3 {
+  font-size: 1.25rem;
+}
+
+.page__content h4 {
+  font-size: 1.1rem;
+}
+
+@media (max-width: 768px) {
+  .page__content h3 {
+    font-size: 1.15rem;
+  }
+
+  .page__content h4 {
+    font-size: 1.05rem;
+  }
+}
+
+/* [P2-3] blockquote: theme bare rule blockquote{font-style:italic} was never
+   reset by the custom layer. Hierarchy is already carried by the teal left
+   border + tint background + muted color; CJK has no true italic (synthetic
+   oblique harms readability — future-Chinese-content defense). */
+.page__content blockquote {
+  font-style: normal;
+}
+
+/* [P2-4] Font-stack consistency: theme bare table/.toc/.page__content dd
+   stacks lack CJK entries → CJK would fall through to platform-dependent
+   generic sans-serif. Unify on --ck-font-sans (PingFang/YaHei/Noto CJK). */
+.toc,
+table,
+.page__content dd {
+  font-family: var(--ck-font-sans);
+}
+
+/* [P2-5] figcaption (latent — 0 figures today): theme bare rule is Georgia
+   serif + #eee (brighter than body → hierarchy inversion). Sans stack +
+   muted (dark 8.4:1 / light 5.53:1). Size stays 0.75em (subordinate). */
+figcaption {
+  color: var(--ck-muted);
+  font-family: var(--ck-font-sans);
+}
+
+/* [P2-6] Footnotes (latent — 0 today): theme #9ba1a6 on light #eff1f5 =
+   2.31:1, badly failing. → muted (dark 8.4:1 / light 5.53:1). Size stays
+   theme's 0.75em (subordinate convention). */
+.footnotes,
+.footnote {
+  color: var(--ck-muted);
+}
+
+/* [P2-7] Paragraph spacing 1.2em → 1.5em: old gap 24px < line box 34px
+   (ratio 0.7, Bringhurst wants ≥1.0); new ratio 0.88. WCAG 1.4.12 assessed:
+   it is a user-override robustness clause (site already compliant — no
+   !important, orphans/widows:3); a 2em default would dilute this
+   list/code/table-dense technical post, rejected. blockquote-internal p
+   keeps its higher-specificity 0.4em rule. */
+.page__content p {
+  margin-bottom: 1.5em;
+}
+
+/* [P2-8] TOC indent merge: custom ul{margin-left:0.75rem} stacked on top of
+   the theme's per-level padding-inline-start (1.25…3.25rem) → level-2
+   indent ≈54px, level-3 ≈79px, squeezing text to ~24/~21 chars per line.
+   Remove the custom extra margin, keep the theme padding as single source
+   (with IA-9's compression below). */
+.toc .toc__menu ul {
+  margin-left: 0;
+}
+
+/* [P2-9] Home subtitle double divider: theme .archive__subtitle keeps
+   border-bottom:1px solid #51555d + padding-bottom:0.5em under the custom
+   flex + ::after gradient line → two dividers, one un-themed. Reset to the
+   single intended line. */
+.archive__subtitle {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+/* ==========================================================================
+   C. IA DOMAIN — vis-proposals/ia.css (IA-1…IA-12 + optional)
+   All rules use --ck-* variables → dark/light auto-adapt.
+   ========================================================================== */
+
+/* IA-3 · Section-divider consistency: theme paints .page__share,
+   .page__comments-title and following .pagination with border-top #51555d
+   (~2.5:1) while the custom layer uses --ck-border (~1.2:1) — two divider
+   weights interleaved in every post foot. Unify on --ck-border. */
+.page__share,
+.page__comments-title,
+.page__content + .pagination,
+.page__meta + .pagination,
+.comment__date + .pagination,
+.page__share + .pagination,
+.page__comments + .pagination {
+  border-top-color: var(--ck-border);
+}
+
+/* IA-4 · Section labels: "Share on" / "Comments" joined the site label
+   family (archive__subtitle recipe: 0.78rem / 600 / 0.2em / uppercase /
+   muted). post-extras.js injects .page__comments-title{margin-bottom:1rem}
+   at runtime (later cascade) — values below deliberately match it. */
+.page__share-title {
+  margin-bottom: 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: var(--ck-muted);
+}
+
+.page__comments-title {
+  margin: 0 0 1rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--ck-border);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ck-muted);
+}
+
+/* IA-5 · Home list container: theme reserves a 200/300px right gutter on
+   .archive at ≥64em for a sidebar the home layout never renders (dead gutter
+   or left-bleed depending on float:inline-end resolution). Guard it and give
+   the list a centered measure consistent with the article column rhythm. */
+@media (min-width: 64em) {
+  .archive {
+    float: none;
+    width: 100%;
+    padding-inline-end: 0;
+    max-width: 52rem;
+    margin-inline: auto;
+  }
+}
+
+/* IA-6 · Mobile/tablet TOC: below 64em the 21-entry TOC stacked AFTER the
+   article body (reader meets the map after the journey). Turn .post-layout
+   into a column flex and order the aside first: compact scrollable card
+   between title and body. No-JS fallback unaffected (selector doesn't
+   match when the aside is still inside .page__content). */
+@media (max-width: 63.99em) {
+  .post-layout {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .post-layout > .sidebar__right {
+    order: -1;
+    margin: 0 0 1.5rem;
+    padding: 1rem 1.1rem;
+    background: var(--ck-surface);
+    border: 1px solid var(--ck-border);
+    border-radius: 10px;
+  }
+
+  .post-layout > .sidebar__right .toc__menu {
+    max-height: 12rem;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* IA-7 · Touch targets ≥44px on coarse pointers (TOC rows were ~27px,
+   share buttons ~26–30px, back-to-top 40px on mobile, copy button ~26px →
+   ~35px documented tradeoff: a 44px overlay control would eat the code
+   block corner). pointer:coarse is viewport-independent; the desktop
+   sidebar TOC keeps its compact rows. */
+@media (pointer: coarse) {
+  .toc .toc__menu a {
+    padding-block: 0.75rem;
+  }
+
+  .page__share .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.6em 1em;
+  }
+
+  #back-to-top {
+    width: 44px;
+    height: 44px;
+  }
+
+  .clipboard-copy-button {
+    padding: 0.6rem 0.75rem;
+  }
+
+  .page__footer-follow li {
+    padding-block: 0.35rem;
+  }
+}
+
+/* IA-8 · Nav underline: theme .visible-links a::before (4px #00adb5, scaleX)
+   and the custom ::after (2px accent gradient) both animate on the same
+   hover — one interaction, one indicator. Keep the custom gradient. */
+.masthead .greedy-nav .visible-links a::before {
+  display: none;
+}
+
+/* IA-9 · TOC nested indent: worst-case h4 entry indented ~52px (24% of the
+   216px column → 3-line wrap). Compress the theme paddings; deepest level
+   ~2.75rem. (Complements P2-8's margin removal above.) */
+.toc .toc__menu li ul > li > a {
+  padding-inline-start: 1rem;     /* theme: 1.25rem */
+}
+
+.toc .toc__menu li ul li ul > li > a {
+  padding-inline-start: 1.25rem;  /* theme: 1.75rem */
+}
+
+/* IA-10 · Table first column: all 4 posts tables label rows with <td>, not
+   <th scope="row"> — the key index column had no emphasis. Visual stopgap
+   bolds it; the semantic td→th fix is a content change, deferred (out of
+   this layer's write scope). Companion style for a future semantic fix:
+   .page__content > table tbody th[scope="row"]{background:none;
+   text-align:left;font-weight:650;color:var(--ck-text);} */
+.page__content > table tbody td:first-child {
+  font-weight: 650;
+  color: var(--ck-text);
+}
+
+/* IA-11 · Sticky TOC top offset: masthead is position:relative (not
+   sticky), so top:4.5rem floats the TOC 72px below the viewport edge for no
+   reason. 2rem clears the 3px progress bar and shows ~2 extra entries. */
+@media (min-width: 64em) {
+  .post-layout .sidebar__right {
+    top: 2rem;
+  }
+}
+
+/* IA-12 · Conservative spacing normalization to the 4px (0.25rem) sub-grid:
+   only outliers within ±0.1rem, visual feel unchanged. Heading rhythm
+   (h2 2.4 > h3 1.8 > h4 1.4rem), hr 2.75rem, li 0.4em deliberately kept.
+   Scoped @media(min-width:769px) so the mobile block's values survive. */
+@media (min-width: 769px) {
+  .post-list__item {
+    padding: 1rem 0.25rem;
+  }
+}
+
+.post-list__meta {
+  margin-top: 0.25rem;
+}
+
+.post-list__excerpt {
+  margin: 0.5rem 0 0;
+}
+
+.archive__subtitle {
+  margin: 1.25rem 0 1.5rem;
+}
+
+.page__content blockquote {
+  margin: 1.5rem 0;
+}
+
+@media (pointer: fine) {
+  .toc .toc__menu a {
+    padding-block: 0.25rem;
+  }
+}
+
+/* IA-1 · Article top meta line — styles only (markup moved by custom.js). */
+.page__meta--top {
+  margin: 0 0 1.5rem;
+  font-size: 0.85rem;
+  color: var(--ck-muted);
+}
+
+.page__meta--top time {
+  font-family: var(--ck-font-mono);
+}
+
+.page__meta--top .sep {
+  color: var(--ck-faint);
+  padding-inline: 0.5em;
+}
+
+/* Optional (IA) · Home list date prominence: freshness signal bumped from
+   faint to muted + 500 (not accent). Color domain's P0-2 fix already makes
+   the faint tier AA-compliant; this is a restrained scan-efficiency bump. */
+.post-list__meta time {
+  color: var(--ck-muted);
+  font-weight: 500;
+}
+
+/* ==========================================================================
+   D. MOTION DOMAIN — vis-proposals/motion.css §2–§8
+   Coupling: §2 ships together with custom.js updateProgress() (scaleX);
+   §3 pairs with the scrollspy fix in custom.js. §1 (below) must stay last.
+   ========================================================================== */
+
+/* §4 [P2-3] Interaction-duration scale: pure-color 0.15s / color+border
+   0.2s / enter-exit 0.25s, easing ease. Only two deviations existed: */
+.toc .toc__menu a {
+  transition: color 0.2s ease, border-color 0.2s ease; /* was 0.18s */
+}
+
+.btn {
+  transition: background-color 0.2s ease; /* share buttons had none — hover bg jumped */
+}
+
+/* §3 [P1-2] TOC scrollspy: neutralize the theme's Gumshoe visual leak.
+   Theme ".toc .active a{background-color:#cceff0;color:#3d4144}" (0,2,1)
+   hits links inside Gumshoe's li.active; the custom layer's a.active reset
+   (0,3,1) only covers links carrying .active themselves. When the two
+   systems desync, the pale-blue block leaks. This rule (0,2,1) restores the
+   normal look on the li path only; a.active (custom.js, position math fixed
+   in custom.js) remains the single visual source. */
+.toc .active a {
+  background-color: transparent;
+  color: var(--ck-muted);
+}
+
+/* §5 [P2-2] Back-to-top: press feedback (:active was missing site-wide) +
+   mobile 44px touch target (was 40px in main.scss's 768px block — this
+   file loads later and wins). */
+#back-to-top.show:active {
+  transform: scale(0.92);
+  transition-duration: 0.08s; /* press immediate; release springs back via base 0.25s */
+}
+
+@media (max-width: 768px) {
+  #back-to-top {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* §7 [P2-5] Stats bar: reserve space to kill the common-path ~17px jump
+   (busuanzi/kvdb items start display:none; the empty state was an orphan
+   hairline). border-box min-height 2.1rem ≥ the populated row (~32px).
+   --pending is used by post-extras.js: hidden-but-space-taking until data
+   arrives; the 8s-grace .post-stats--empty fallback still applies. */
+.post-stats {
+  min-height: 2.1rem;
+}
+
+.post-stats--pending {
+  visibility: hidden;
+}
+
+/* §8 [P2-6] giscus reserved height — REJECTED by integrator (kept as
+   comment): 10rem of blank space for empty threads outweighs the footer
+   shift it would absorb; comments sit at page bottom, impact is minor. */
+/* .giscus {
+  min-height: 10rem;
+} */
+
+/* §2 [P2-1] Reading progress bar: compositor-only updates. Old code wrote
+   bar.style.width every frame (layout pollution) then read scrollHeight
+   (sync reflow) — thrashing on long pages. scaleX + transform-origin keeps
+   reads clean. STRICTLY COUPLED with custom.js updateProgress() — both
+   ship in this deploy (either alone makes the bar invisible). The 3px
+   border-radius/glow stretch under scaleX is imperceptible. */
+#reading-progress {
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: 0 0;
+  transition: none;
+  will-change: transform;
+}
+
+/* §6 [P2-4] Theme-switch cross-fade duration: motion.js applyTheme() uses
+   document.startViewTransition where available (Chrome/Edge 111+, Safari
+   18+; Firefox and others degrade to the old hard switch — zero regression;
+   reduced-motion skips it in JS). 0.3s slightly longer than the 0.25s
+   default; §1 below double-insures under reduced motion. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.3s;
+}
+
+/* ==========================================================================
+   E. REDUCED-MOTION — motion.css §1 · MUST REMAIN THE LAST BLOCK
+   Supersedes main.scss's original block (which only covered scroll-behavior
+   + 3 transitions). The theme's intro fade (@keyframes intro, 0.3s both,
+   delays up to 0.45s) applies to 7 selectors the old block missed:
+   .masthead, .breadcrumbs, .page__footer, .search-content__inner-wrap,
+   #main, .page__hero, .page__hero--overlay. Plus the 6 custom-layer
+   transition groups. JS-side fallbacks (conditional smooth scroll, capture-
+   phase anchor guard) live in custom.js.
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .masthead,
+  .breadcrumbs,
+  .page__footer,
+  .search-content__inner-wrap,
+  #main,
+  .page__hero,
+  .page__hero--overlay {
+    animation: none;
+  }
+
+  .post-list__title,
+  #back-to-top,
+  .masthead .greedy-nav a::after,
+  #reading-progress,
+  .toc .toc__menu a,
+  .clipboard-copy-button,
+  .pagination a,
+  .page__footer-copyright a,
+  .page__footer-follow a,
+  .author__avatar img,
+  .btn {
+    transition: none;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.01s;
+  }
+}

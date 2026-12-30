@@ -122,7 +122,11 @@
 
   function buildStatsBar() {
     var bar = document.createElement("div");
-    bar.className = "post-stats";
+    /* [P2-5 5a] Start pending (visibility:hidden, space reserved via
+       visual.css §7) until a remote counter reveals itself — removes the
+       orphan-hairline empty state. The 8s-grace .post-stats--empty fallback
+       below still applies if everything fails. */
+    bar.className = "post-stats post-stats--pending";
     bar.innerHTML =
       '<span class="post-stats__item" id="busuanzi_container_page_pv" ' +
       'style="display:none"><span class="post-stats__label">Reads</span> ' +
@@ -278,6 +282,35 @@
       loadBusuanzi();
       initShareCounter(bar);
       anchor = bar;
+
+      /* [P2-5 5b] Reveal the pending stats bar as soon as any remote
+         counter un-hides its item (busuanzi container release or kvdb
+         show()). If everything fails, the 8s-grace .post-stats--empty
+         fallback still applies — pending only hides, never fakes. */
+      (function observeStatsReveal() {
+        if (!window.MutationObserver) return;
+        var observer = new MutationObserver(function (mutations) {
+          if (
+            mutations.length &&
+            bar.classList.contains("post-stats--pending")
+          ) {
+            bar.classList.remove("post-stats--pending");
+            observer.disconnect();
+          }
+        });
+        observer.observe(bar, {
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["style"]
+        });
+      })();
+
+      /* [IA-2] Keep the prev/next pager above the comments section: anchor
+         comments after the static nav.pagination (which renders after the
+         stats bar) instead of wedging them between stats and pager.
+         Post pages only — the home path keeps its previous behavior. */
+      var pager = document.querySelector(".page .pagination");
+      if (pager) anchor = pager;
     }
 
     initComments(anchor);
