@@ -22,6 +22,23 @@
   {%- endif %}
 </script>
 
+<script>
+  /* Day/night theme: light between 06:00 and 17:59 visitor-local time, dark otherwise.
+     Runs before the stylesheet link so the first paint already uses the right palette. */
+  (function () {
+    var theme = "dark";
+    try {
+      var hour = new Date().getHours();
+      if (hour >= 6 && hour < 18) theme = "light";
+    } catch (e) { /* fall back to dark */ }
+    document.documentElement.setAttribute("data-theme", theme);
+    var cs = document.querySelector('meta[name="color-scheme"]');
+    if (cs) cs.setAttribute("content", theme);
+    var tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) tc.setAttribute("content", theme === "light" ? "#eff1f5" : "#11111b");
+  })();
+</script>
+
 <!-- For all browsers -->
 <link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url }}">
 <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@latest/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
