@@ -1,13 +1,26 @@
 remote_theme: mmistakes/minimal-mistakes
 title: GK-Lucky's Blog
+subtitle: Notes on networking, self-hosting & debugging in production
 description: Notes on networking, self-hosting, and debugging in production.
+url: https://gk-lucky.github.io
 timezone: Asia/Shanghai
 locale: en-US
+author:
+  name: GK-Lucky
+  uri: https://github.com/GK-Lucky
 paginate: 10
 paginate_path: /page:num/
-minimal_mistakes_skin: default
+minimal_mistakes_skin: dark
 search: false
+enable_copy_code_button: true
 repository: GK-Lucky/GK-Lucky.github.io
+after_footer_scripts:
+  - /assets/js/custom.js
+footer:
+  links:
+    - label: GitHub
+      icon: "fab fa-github"
+      url: "https://github.com/GK-Lucky"
 outputs:
   home: true
   page: true
@@ -22,3 +35,13 @@ plugins:
   - jekyll-sitemap
   - jekyll-feed
   - jekyll-include-cache
+defaults:
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: single
+      toc: true
+      toc_label: "Contents"
+      share: true
+      comments: false
