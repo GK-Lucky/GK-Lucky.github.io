@@ -1,6 +1,6 @@
 ---
 title: "Self-Hosted LLM Inference on AMD RDNA3: Radiance TP2 Across Two RX 7900 XTXs"
-date: 2026-12-30 11:00:00 +0800
+date: 2026-12-30 10:30:00 +0800
 categories: [AI Infrastructure, LLM Inference]
 tags: [radiance, rdna3, rocm, tensor-parallelism, p2p, rx-7900-xtx, quantization, troubleshooting]
 description: "A production deployment log: Radiance 2.9.0 serving Qwen4-35B-A3B (IQ5R-MTP) on 2x RX 7900 XTX with tensor parallelism over PCIe P2P - no NCCL, no NVLink. Source build pinned to gfx1100, rad-convert container workflow, the radiance.yaml that fit in 24 GB per card, five real failures with root causes, and first-tier public benchmark numbers."
