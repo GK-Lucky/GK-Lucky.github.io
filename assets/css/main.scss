@@ -200,11 +200,38 @@ button:focus-visible {
 
 /* ---------- article page ---------- */
 
+/* Reading column: the theme reserves a 200-300px right gutter on .page for a
+   sidebar the markup never populates, and .page__inner-wrap stretches to the
+   full 1280px container (~120 chars per line). Reclaim the gutter and center
+   a 46rem (736px) measure. float:none guards against the theme's unresolved
+   logical float values (float:inline-start / inline-end). */
+@media (min-width: 64em) {
+  .page {
+    float: none;
+    width: 100%;
+    padding-inline-end: 0;
+  }
+}
+
+.page .page__inner-wrap {
+  float: none;
+  max-width: 46rem;
+  margin-inline: auto;
+}
+
 .page__content {
-  font-size: 0.97rem;
-  line-height: 1.75;
+  font-size: 1rem;
+  line-height: 1.7;
   color: var(--ck-text);
   word-spacing: 0.01em;
+}
+
+.page__title {
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  margin: 0 0 0.75rem;
 }
 
 .page__content strong {
@@ -213,28 +240,31 @@ button:focus-visible {
 }
 
 .page__content p {
-  margin-bottom: 1.15em;
+  margin: 0 0 1.2em;
 }
 
 .page__content h2 {
-  font-size: 1.35rem;
+  font-size: 1.4rem;
   font-weight: 700;
+  line-height: 1.3;
   letter-spacing: -0.012em;
-  margin: 2.3rem 0 0.9rem;
+  margin: 2.4rem 0 1rem;
   padding-bottom: 0.45rem;
   border-bottom: 1px solid var(--ck-border);
 }
 
 .page__content h3 {
-  font-size: 1.12rem;
+  font-size: 1.15rem;
   font-weight: 650;
-  margin: 1.7rem 0 0.65rem;
+  line-height: 1.35;
+  margin: 1.8rem 0 0.7rem;
   color: #d9e0f5;
 }
 
 .page__content h4 {
-  font-size: 1rem;
+  font-size: 1.05rem;
   font-weight: 600;
+  line-height: 1.4;
   margin: 1.4rem 0 0.5rem;
   color: #d9e0f5;
 }
@@ -275,8 +305,7 @@ button:focus-visible {
 
 .page__content ul li,
 .page__content ol li {
-  margin-bottom: 0.45em;
-  line-height: 1.75;
+  margin-bottom: 0.4em;
 }
 
 /* The theme sets `table { display: block; overflow-x: auto }` as a mobile
@@ -288,7 +317,7 @@ button:focus-visible {
   width: 100%;
   table-layout: auto;
   border-collapse: collapse;
-  font-size: 0.93em;
+  font-size: 0.9em;
   margin: 1.5rem 0;
 }
 
@@ -302,7 +331,7 @@ button:focus-visible {
 .page__content th,
 .page__content td {
   border: 1px solid var(--ck-border);
-  padding: 0.55em 0.9em;
+  padding: 0.5em 0.75em;
   overflow-wrap: break-word;
 }
 
@@ -347,8 +376,8 @@ pre.highlight {
   margin: 0;
   padding: 1.15rem 1.3rem;
   overflow-x: auto;
-  font-size: 0.86rem;
-  line-height: 1.65;
+  font-size: 0.85rem;
+  line-height: 1.6;
   tab-size: 2;
 }
 
@@ -454,6 +483,15 @@ pre.highlight:hover .clipboard-copy-button,
 
 .toc .toc__menu li {
   margin: 0.15rem 0;
+  break-inside: avoid;
+}
+
+/* Two balanced columns keep the 20-entry TOC card short inside the column. */
+@media (min-width: 48em) {
+  .toc .toc__menu {
+    columns: 2;
+    column-gap: 1.75rem;
+  }
 }
 
 .toc .toc__menu a {
@@ -475,6 +513,19 @@ pre.highlight:hover .clipboard-copy-button,
   color: var(--ck-accent);
   border-left-color: var(--ck-accent);
   font-weight: 600;
+}
+
+.toc .nav__title {
+  margin: 0 0 0.7rem;
+  padding: 0 0 0.55rem;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--ck-border);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ck-muted);
 }
 
 /* ---------- reading progress bar ---------- */
@@ -580,18 +631,22 @@ pre.highlight:hover .clipboard-copy-button,
     font-size: 1rem;
   }
 
+  .page__title {
+    font-size: 1.5rem;
+  }
+
   .page__content {
     font-size: 0.95rem;
     line-height: 1.7;
   }
 
   .page__content h2 {
-    font-size: 1.2rem;
+    font-size: 1.25rem;
     margin-top: 2rem;
   }
 
   .page__content h3 {
-    font-size: 1.06rem;
+    font-size: 1.1rem;
   }
 
   .page__content h4 {
