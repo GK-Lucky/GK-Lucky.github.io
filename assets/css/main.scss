@@ -852,7 +852,7 @@ html[data-theme="light"] .page__footer {
 html[data-theme="light"] .pagination a,
 html[data-theme="light"] .page__footer-copyright a,
 html[data-theme="light"] .page__footer-follow a {
-  color: #1e66f5;
+  color: var(--ck-accent);
 }
 
 html[data-theme="light"] .pagination a:hover,

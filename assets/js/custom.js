@@ -68,6 +68,32 @@
     topMeta.appendChild(rt);
   })();
 
+  /* ---------- mobile TOC collapse (readability review P2) ---------- */
+  /* IA-6 puts the TOC in a card above the article below 64em, but its 12rem
+     scrollable menu trapped vertical swipes (the card scrolled instead of the
+     page) and pushed the body below the fold. Collapse it into a closed
+     <details> so the page scrolls normally until the reader opts in. Desktop
+     keeps the sticky sidebar untouched (matchMedia gate). */
+  (function collapseMobileToc() {
+    if (!window.matchMedia || !window.matchMedia("(max-width: 63.99em)").matches) return;
+    var toc = document.querySelector(".post-layout > .sidebar__right .toc");
+    if (!toc) return;
+    var menu = toc.querySelector(".toc__menu");
+    if (!menu || toc.querySelector(".toc-disclosure")) return;
+    var details = document.createElement("details");
+    details.className = "toc-disclosure";
+    var summary = document.createElement("summary");
+    var header = toc.querySelector("header");
+    if (header) {
+      summary.appendChild(header);
+    } else {
+      summary.textContent = "Contents";
+    }
+    details.appendChild(summary);
+    details.appendChild(menu);
+    toc.appendChild(details);
+  })();
+
   /* ---------- reading progress bar ---------- */
   var bar = document.createElement("div");
   bar.id = "reading-progress";

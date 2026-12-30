@@ -315,6 +315,27 @@ html[data-theme="light"] .page__content :not(pre) > code {
   color: #1a5cd8;
 }
 
+/* [FIX · readability review P2] Code blocks scroll horizontally
+   (pre.highlight overflow-x:auto) but gave no affordance — long lines ran
+   silently off the 35rem column. Scrolling-shadow pattern: the two edge
+   covers (background-attachment:local) sit at the content's scroll ends and
+   match the block bg (#181825) so they are invisible; the two shadows
+   (attachment:scroll) pin to the viewport edges and only show when there is
+   more content that way. On this dark block the shadow is a faint light glow
+   (a dark shadow would be invisible on #181825). */
+pre.highlight {
+  background-color: #181825;
+  background-image:
+    linear-gradient(to right, #181825 40%, rgba(24, 24, 37, 0)),
+    linear-gradient(to left, #181825 40%, rgba(24, 24, 37, 0)),
+    radial-gradient(farthest-side at 0 50%, rgba(205, 214, 244, 0.14), rgba(205, 214, 244, 0)),
+    radial-gradient(farthest-side at 100% 50%, rgba(205, 214, 244, 0.14), rgba(205, 214, 244, 0));
+  background-position: left top, right top, left top, right top;
+  background-size: 44px 100%, 44px 100%, 16px 100%, 16px 100%;
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
+}
+
 /* [P2-1] Heading steps: h3/h4 were 1.095× apart and h4 only 1.05× body
    (1–2px differences, nearly indistinguishable). Desktop h3 → 1.25rem,
    h4 → 1.1rem (h3/h4 = 1.136×, h4/body = 1.1×); mobile h3 → 1.15rem,
@@ -481,6 +502,27 @@ figcaption {
   }
 }
 
+/* [FIX · readability review P2] On <64em custom.js collapses the TOC card into
+   a closed <details> (its 12rem scrollable menu trapped vertical swipes and
+   pushed the body below the fold). Style the summary as the card header; the
+   IA-6 scrollable menu still applies once the reader opens it. */
+@media (max-width: 63.99em) {
+  .toc-disclosure > summary {
+    cursor: pointer;
+  }
+
+  .toc-disclosure > summary .nav__title {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+  }
+
+  .toc-disclosure[open] .toc__menu {
+    margin-top: 0.75rem;
+  }
+}
+
 /* IA-7 · Touch targets ≥44px on coarse pointers (TOC rows were ~27px,
    share buttons ~26–30px, back-to-top 40px on mobile, copy button ~26px →
    ~35px documented tradeoff: a 44px overlay control would eat the code
@@ -598,6 +640,15 @@ figcaption {
 .page__meta--top .sep {
   color: var(--ck-faint);
   padding-inline: 0.5em;
+}
+
+/* [FIX · readability review P3] custom.js copies the footer meta into the top
+   line; the footer's block-level p.page__date forced "· reading-time" onto a
+   second line that began with a lone "·". Inline the date so the meta stays
+   one line. (The nested <p> is an artifact of the innerHTML copy.) */
+.page__meta--top .page__date {
+  display: inline;
+  margin: 0;
 }
 
 /* Optional (IA) · Home list date prominence: freshness signal bumped from
