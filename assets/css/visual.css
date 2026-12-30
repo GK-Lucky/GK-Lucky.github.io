@@ -248,16 +248,27 @@ html[data-theme="light"] .page__content h2 {
 /* [FIX · readability collapse, bb37668] The theme floats every
    .page__inner-wrap descendant (float:inline-start; width:100%; clear:both)
    and hangs .sidebar__right off the grid with a negative inline-end margin
-   (width:300px; margin-inline-end:-300px at >=80em). The grid container also
-   sized to fit-content under width:auto, collapsing the article track to 0
-   (one word per line, ~104k px page). Opt the grid, its items, and the
-   non-grid siblings out; verified via CDP at 1440px: article column restored
-   to 35rem, sidebar back in-track, page height 104k px -> ~14k. */
-@media (min-width: 64em) {
-  .post-layout {
-    width: 100%;
-  }
+   (width:300px; margin-inline-end:-300px at >=80em). The two-column container
+   .post-layout ALSO sized itself to fit-content under width:auto, collapsing
+   the article track to 0 (one word per line, ~104k px page). Root cause is the
+   same at every breakpoint: an auto-width grid (>=64em) / flex (<64em, IA-6)
+   container plus a width:100% item is a circular intrinsic-size dependency, so
+   the container collapses. Pin the container to the column width globally;
+   then opt the grid items and the non-grid siblings out of the theme float
+   rules where the grid is active. Verified via CDP: 1440px article column
+   restored to 35rem + sidebar back in-track; 375px flex column restored to
+   full measure; page height 104k px -> ~14k. .post-stats (a flex bar injected
+   by post-extras.js) collapsed to 0px on the same auto-width path and is
+   pinned too — harmless at >=64em where the 35rem sibling cap still applies. */
+.post-layout {
+  width: 100%;
+}
 
+.post-stats {
+  width: 100%;
+}
+
+@media (min-width: 64em) {
   .page .page__inner-wrap .post-layout > .page__content {
     float: none;
     clear: none;
