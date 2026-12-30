@@ -1,0 +1,90 @@
+---
+sitemap: false
+permalink: /404.html
+---
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Page not found &middot; GK-Lucky's Blog</title>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#11111b">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<script>
+  /* Day/night theme: light between 06:00 and 17:59 visitor-local time, dark otherwise.
+     Same snippet as _includes/head.html so the 404 page paints with the right palette. */
+  (function () {
+    var theme = "dark";
+    try {
+      var hour = new Date().getHours();
+      if (hour >= 6 && hour < 18) theme = "light";
+    } catch (e) { /* fall back to dark */ }
+    document.documentElement.setAttribute("data-theme", theme);
+    var cs = document.querySelector('meta[name="color-scheme"]');
+    if (cs) cs.setAttribute("content", theme);
+    var tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) tc.setAttribute("content", theme === "light" ? "#eff1f5" : "#11111b");
+  })();
+</script>
+<link rel="stylesheet" href="/assets/css/main.css">
+<style>
+  /* Standalone fallback styling so the page stays readable even before/without
+     the theme CSS (GitHub serves 404.html for any unknown path). */
+  .nf-wrap {
+    min-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 4rem 1.25rem;
+    font-family: var(--ck-font-sans, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif);
+    color: var(--ck-text, #cdd6f4);
+    background-color: var(--ck-bg, #11111b);
+  }
+  .nf-code {
+    font-family: var(--ck-font-mono, "Cascadia Code", Consolas, monospace);
+    font-size: 4.5rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    margin: 0 0 0.75rem;
+    background: linear-gradient(90deg, var(--ck-accent, #89b4fa), var(--ck-accent2, #94e2d5));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+  .nf-title { font-size: 1.35rem; font-weight: 650; margin: 0 0 0.5rem; }
+  .nf-desc {
+    font-size: 0.92rem;
+    line-height: 1.7;
+    color: var(--ck-muted, #a6adc8);
+    margin: 0 0 1.75rem;
+    max-width: 34rem;
+  }
+  .nf-home {
+    display: inline-block;
+    padding: 0.55rem 1.4rem;
+    border: 1px solid var(--ck-border, rgba(205, 214, 244, 0.09));
+    border-radius: 999px;
+    color: var(--ck-accent, #89b4fa);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: border-color 0.2s ease, color 0.2s ease;
+  }
+  .nf-home:hover { border-color: rgba(137, 180, 250, 0.5); text-decoration: none; }
+</style>
+</head>
+<body>
+<main class="nf-wrap">
+  <p class="nf-code">404</p>
+  <h1 class="nf-title">Page not found</h1>
+  <p class="nf-desc">The page you're looking for doesn't exist or has been moved. Check the URL, or head back to the homepage.</p>
+  <a class="nf-home" href="/">&larr; Back to homepage</a>
+</main>
+</body>
+</html>
