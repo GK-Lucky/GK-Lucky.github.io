@@ -16,6 +16,7 @@ enable_copy_code_button: true
 repository: GK-Lucky/GK-Lucky.github.io
 after_footer_scripts:
   - /assets/js/custom.js
+  - /assets/js/post-extras.js
 footer:
   links:
     - label: GitHub
