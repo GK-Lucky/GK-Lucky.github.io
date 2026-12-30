@@ -18,14 +18,16 @@ A production deployment of **Radiance 2.9.0** serving **Qwen4-35B-A3B (IQ5R-MTP 
 
 The deployment documented here: **Radiance 2.9.0, 2x RX 7900 XTX, TP2 + PCIe P2P, systemd-managed, OpenAI-compatible endpoint**, serving Qwen4-35B-A3B at IQ5R-MTP.
 
-Why this shape - every point below is measured, not guessed:
+### Why this configuration
+
+Every point below is measured, not guessed:
 
 - The Q5 trunk weights run 25.9-27.8 GB - more than a single 24 GB card holds. Single-GPU was never an option.
 - On gfx1100, tensor-split pays off (~30% faster than single-card); layer-split is 32% *slower*. TP2 it is.
 - Radiance's TP rides PCIe P2P directly - the all-reduce pushes into the peer's VRAM - with no NCCL / NVLink / XGMI dependency.
 - Against another RDNA3 inference engine (PolyStrata), Radiance prefill is ~5.3x faster (fast HIP GDN prefill kernels). TP2 scaling efficiency: prefill ~2.0x (near-linear), decode ~1.56x (bounded by all-reduce communication).
 
-Two version traps worth knowing up front:
+### Version traps worth knowing
 
 - Official Radiance 2.5.0 / 2.6.0 **cannot serve this model on RDNA3** - the `libr3d` ops `trellis`, `hc_write_read`, `qsa_score`, and `mtp_enter` are missing.
 - The official Docker image bundles only the `gfx11-generic` target, and libr3d built that way loses ~3x performance on long contexts. Upstream fixed this in v2.10.0 / v2.10.1, but issue #1339 reports a v2.10.0 regression on 2x gfx1100 TP2, and v2.11.0 carries a separate ~12% decode regression (issue #1481). Hence this deployment: **2.9.0 from source, gfx1100 pinned.**
@@ -35,7 +37,7 @@ Two version traps worth knowing up front:
 ### Hardware
 
 | Item | Requirement / measured |
-|---|---|
+|:---|:---|
 | GPU | 2x AMD RX 7900 XTX (gfx1100 / RDNA3, 24 GB), ReBAR enabled (BAR Region 0 = 32 GB) |
 | Interconnect | PCIe P2P (Gen4 x16), measured 23.8 GB/s read / 19.0 GB/s write |
 | System RAM | 128 GB (the PLE table streams from disk and depends on page-cache hits) |
@@ -59,7 +61,7 @@ An unattended upgrade once installed kernel 6.8.0-149, whose AMDGPU regressions 
 
 The official image ships `gfx11-generic` only, so you build from source with the RDNA3 target spelled out. The key parameters of the build script (sanitized):
 
-```text
+```bash
 -DRAD_GPU_TARGETS='gfx1100'   # target architecture (libr3d supports gfx1100..1103)
 FFmpeg OFF                    # media support instead comes from a self-built FFmpeg at runtime
 -j8                           # parallel build
@@ -107,7 +109,7 @@ mm-max-patches: 2048
 ngram-placement: disk      # PLE table streamed from disk (io_uring + page cache)
 ```
 
-Notes on the non-obvious knobs:
+#### Notes on the non-obvious knobs
 
 - **`ngram-placement` must be `disk`.** The PLE table is ~38 GiB; `ram` (mlock) placement needs ~53 GiB of free memory, which the ~50 GiB used by another resident service on this machine rules out. Disk streaming (io_uring + page cache) works; the price is prose-heavy decode below the RAM-placement reference (~144-163 vs 224 tok/s).
 - **`kv-cache-dtype: bf16`** sidesteps int8 cascade-error concerns entirely. If you ever want 262K context, you would need i8 KV - but first verify i8 KV support with `--check` and run the 262k probe (measured i8 quality cost is small: median KL 0.00309, top-1 91.95%), *then* change `max-model-len`, and keep the client-side window declaration in sync.
@@ -136,7 +138,7 @@ Environment="RADIANCE_HOME=/opt/radiance/share/radiance"
 - **Performance** (2x RX 7900 XTX, TP2, P2P):
 
 | Metric | Measured |
-|---|---|
+|:---|:---|
 | P2P bandwidth | 25.8 GB/s unidirectional mean |
 | Prefill | 9.1-9.8k tok/s (cold 64K: 9,350 tok/s) |
 | Single-stream decode | code 256 / reasoning 281 / prose 202 / json 226 / file_edit 260 / summarization 236 tok/s |
@@ -159,17 +161,17 @@ Caveat: this deployment later **deleted the old model's rollback weights**, so o
 
 ## Troubleshooting: what actually went wrong
 
-Five real failures from the deployment:
+### The five failures
 
 | # | Symptom | Root cause | Fix |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | 1 | Engine reports a plugin-path error | Default plugin path is `/usr/local/share/radiance` | `cmake --install` to `/opt/radiance` + set `RADIANCE_HOME` |
 | 2 | OOM while loading the model | `ram` placement for the PLE table needs ~38 GiB mlock; not enough free memory | `ngram-placement: disk` (io_uring + page-cache streaming) |
 | 3 | All vision/media features missing | Build had FFmpeg OFF, which rejects all media | Self-built FFmpeg 6.1.2 added to `LD_LIBRARY_PATH` |
 | 4 | Prometheus scrape returns 401 | `/metrics` requires Bearer auth | Configure a Bearer token on the monitoring side |
 | 5 | Performance below expectations | CPU governor stuck at powersave | Switch to `performance` (not reboot-persistent; pin at boot) |
 
-Other pitfalls, all hit for real:
+### Other pitfalls
 
 - **Offline-mode device mapping.** `cards: [1, 3]` works in serve mode, but offline mode resolves it wrongly to device0+device1 and OOMs. Fix: set `ROCR_VISIBLE_DEVICES=1,3` and change the config to `cards: [0, 1]`.
 - **Kernel upgrades can take you down suddenly.** See the kernel-version warning above; pin a known-good kernel.
@@ -194,7 +196,7 @@ Other pitfalls, all hit for real:
 The following categories of sensitive information were sanitized in this document (types only; original values are not listed):
 
 | Category | Treatment |
-|---|---|
+|:---|:---|
 | Internal server codenames / hostnames | Replaced with generic references ("the GPU inference server") |
 | Private IPs and service ports | Replaced with `<GPU_SERVER_IP>`, `<SERVICE_PORT>` placeholders |
 | Internal domains (admin UI, gateway) | Removed entirely (not relevant to the topic) |
