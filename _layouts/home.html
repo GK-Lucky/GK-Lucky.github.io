@@ -1,0 +1,47 @@
+---
+layout: archive
+---
+{%- assign locale = page.locale | default: layout.locale | default: site.locale %}
+
+{{ content }}
+
+{% assign latest = site.posts.first %}
+<section class="hero">
+  <div class="hero__inner">
+    <p class="hero__kicker">Networking · Self-hosting · Debugging</p>
+    <h1 class="hero__title">{{ site.title }}</h1>
+    <p class="hero__desc">{{ site.description }}</p>
+    <div class="hero__meta">
+      <span class="hero__chip">{{ site.posts.size }} {% if site.posts.size == 1 %}article{% else %}articles{% endif %}</span>
+      {% if latest %}
+        <span class="hero__chip">Updated {{ latest.date | date: "%b %-d, %Y" }}</span>
+        {% for tag in latest.tags limit: 3 %}
+          <span class="hero__chip hero__chip--tag">{{ tag }}</span>
+        {% endfor %}
+      {% endif %}
+    </div>
+    <div class="hero__actions">
+      {% if latest %}
+        <a class="hero__btn hero__btn--primary" href="{{ latest.url | relative_url }}">Read the latest post</a>
+      {% endif %}
+      <a class="hero__btn hero__btn--ghost" href="https://github.com/GK-Lucky" target="_blank" rel="noopener">
+        <i class="fab fa-github" aria-hidden="true"></i> GitHub
+      </a>
+    </div>
+  </div>
+</section>
+
+<h3 class="archive__subtitle">{{ site.data.ui-text[locale].recent_posts | default: "Recent Posts" }}</h3>
+
+{% if paginator %}
+  {% assign posts = paginator.posts %}
+{% else %}
+  {% assign posts = site.posts %}
+{% endif %}
+
+{% assign entries_layout = page.entries_layout | default: 'list' %}
+<div class="entries-{{ entries_layout }}">
+  {% include documents-collection.html locale=locale entries=posts type=entries_layout %}
+</div>
+
+{% include paginator.html locale=locale %}
