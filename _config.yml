@@ -1,0 +1,24 @@
+remote_theme: mmistakes/minimal-mistakes
+title: GK-Lucky's Blog
+description: Notes on networking, self-hosting, and debugging in production.
+timezone: Asia/Shanghai
+locale: en-US
+paginate: 10
+paginate_path: /page:num/
+minimal_mistakes_skin: default
+search: false
+repository: GK-Lucky/GK-Lucky.github.io
+outputs:
+  home: true
+  page: true
+  post: true
+include:
+  - _pages
+collections:
+  posts:
+    output: true
+plugins:
+  - jekyll-paginate
+  - jekyll-sitemap
+  - jekyll-feed
+  - jekyll-include-cache
