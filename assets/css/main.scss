@@ -219,6 +219,40 @@ button:focus-visible {
   margin-inline: auto;
 }
 
+/* Two-column article layout (built by custom.js: .post-layout wraps
+   section.page__content + aside.sidebar__right inside .page__inner-wrap.has-sidebar).
+   Below 64em .post-layout is display:block, so the TOC stacks after the article. */
+.post-layout {
+  display: block;
+}
+
+@media (min-width: 64em) {
+  .page .page__inner-wrap.has-sidebar {
+    max-width: 62.5rem; /* 46rem article + 3rem gap + 13.5rem sidebar */
+  }
+
+  /* Keep header/share/stats/comments aligned with the 46rem article column. */
+  .page .page__inner-wrap.has-sidebar > .page__header,
+  .page .page__inner-wrap.has-sidebar > *:not(.post-layout):not(.page__content):not(.page__footer) {
+    max-width: 46rem;
+  }
+
+  .post-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 46rem) 13.5rem;
+    gap: 3rem;
+    align-items: start;
+  }
+
+  .post-layout .sidebar__right {
+    position: sticky;
+    top: 4.5rem;
+    max-height: calc(100vh - 6.5rem);
+    overflow-y: auto;
+    align-self: start;
+  }
+}
+
 .page__content {
   font-size: 1rem;
   line-height: 1.7;
@@ -468,17 +502,19 @@ pre.highlight:hover .clipboard-copy-button,
 
 /* ---------- table of contents ---------- */
 
+/* TOC de-carded: works both as sticky sidebar (>=64em) and stacked fallback. */
 .toc {
-  background: var(--ck-surface);
-  border: 1px solid var(--ck-border);
-  border-radius: 14px;
-  padding: 1.1rem 1.4rem;
-  margin: 0 0 1.75rem;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
 }
 
 .toc .toc__menu ul {
-  border-left: 1px solid var(--ck-border);
-  margin-left: 0.25rem;
+  border: 0;
+  margin-left: 0.75rem;
 }
 
 .toc .toc__menu li {
@@ -486,21 +522,14 @@ pre.highlight:hover .clipboard-copy-button,
   break-inside: avoid;
 }
 
-/* Two balanced columns keep the 20-entry TOC card short inside the column. */
-@media (min-width: 48em) {
-  .toc .toc__menu {
-    columns: 2;
-    column-gap: 1.75rem;
-  }
-}
-
 .toc .toc__menu a {
   display: block;
-  margin-left: -1px;
-  padding: 0.22rem 0 0.22rem 0.85rem;
-  border-left: 2px solid transparent;
+  padding: 0.22rem 0 0.22rem 0.7rem;
+  border-left: 2px solid var(--ck-border);
+  border-bottom: 0; /* reset theme divider */
   color: var(--ck-muted);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 400; /* reset theme bold */
   text-decoration: none;
   transition: color 0.18s ease, border-color 0.18s ease;
 }
@@ -512,20 +541,24 @@ pre.highlight:hover .clipboard-copy-button,
 .toc .toc__menu a.active {
   color: var(--ck-accent);
   border-left-color: var(--ck-accent);
-  font-weight: 600;
+  background: none; /* reset theme's #cceff0 highlight */
+  font-weight: 400;
+}
+
+.toc .toc__menu a.active:hover {
+  color: var(--ck-accent);
 }
 
 .toc .nav__title {
-  margin: 0 0 0.7rem;
-  padding: 0 0 0.55rem;
+  margin: 0 0 0.6rem;
+  padding: 0;
   background: none;
   border: 0;
-  border-bottom: 1px solid var(--ck-border);
   font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--ck-muted);
+  color: var(--ck-faint);
 }
 
 /* ---------- reading progress bar ---------- */
@@ -674,10 +707,6 @@ pre.highlight:hover .clipboard-copy-button,
     width: 40px;
     height: 40px;
   }
-
-  .toc {
-    padding: 0.9rem 1.1rem;
-  }
 }
 
 /* respect reduced motion */
@@ -720,3 +749,116 @@ pre.highlight:hover .clipboard-copy-button,
   height: 1px;
   background: linear-gradient(90deg, var(--ck-border), transparent);
 }
+
+/* ==========================================================================
+   Light theme — "Day" (Catppuccin Latte), activated by html[data-theme="light"]
+   set from the visitor's local clock (06:00–17:59). Dark remains the default.
+   ========================================================================== */
+
+html[data-theme="light"] {
+  color-scheme: light;
+
+  --ck-bg: #eff1f5;
+  --ck-bg-deep: #e6e9ef;
+  --ck-surface: #e6e9ef;
+  --ck-surface2: #ccd0da;
+  --ck-text: #4c4f69;
+  --ck-muted: #5c5f77;
+  --ck-faint: #8c8fa1;
+  --ck-accent: #1e66f5;
+  --ck-accent2: #179299;
+  --ck-border: rgba(76, 79, 105, 0.14);
+}
+
+/* theme hard-coded darks -> light equivalents */
+
+html[data-theme="light"] {
+  background-color: #eff1f5;
+}
+
+html[data-theme="light"] body {
+  background-image:
+    radial-gradient(1100px 480px at 12% -8%, rgba(30, 102, 245, 0.06), transparent 60%),
+    radial-gradient(900px 460px at 88% -8%, rgba(23, 146, 153, 0.05), transparent 60%);
+}
+
+html[data-theme="light"] .masthead {
+  background: rgba(239, 241, 245, 0.82);
+  box-shadow: 0 1px 24px rgba(76, 79, 105, 0.08);
+}
+
+html[data-theme="light"] .greedy-nav a {
+  color: #4c4f69;
+}
+
+html[data-theme="light"] .greedy-nav .hidden-links {
+  background: #eff1f5;
+  border: 1px solid rgba(76, 79, 105, 0.14);
+  box-shadow: 0 2px 12px rgba(76, 79, 105, 0.12);
+}
+
+html[data-theme="light"] .greedy-nav .hidden-links a {
+  color: #4c4f69;
+}
+
+html[data-theme="light"] ::selection {
+  background: rgba(30, 102, 245, 0.22);
+  color: #4c4f69;
+}
+
+html[data-theme="light"] ::-webkit-scrollbar-thumb {
+  background: #ccd0da;
+}
+
+html[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
+  background: #bcc0cc;
+}
+
+html[data-theme="light"] figcaption {
+  color: #5c5f77;
+}
+
+/* custom layer's own hard-coded light-on-dark colors */
+
+html[data-theme="light"] .page__content strong {
+  color: #4c4f69;
+}
+
+html[data-theme="light"] .page__content h3,
+html[data-theme="light"] .page__content h4 {
+  color: #4c4f69;
+}
+
+html[data-theme="light"] .page__content blockquote {
+  background: rgba(23, 146, 153, 0.07);
+}
+
+html[data-theme="light"] .page__content :not(pre) > code {
+  background: rgba(30, 102, 245, 0.08);
+  color: #1e66f5;
+  border-color: rgba(30, 102, 245, 0.15);
+}
+
+html[data-theme="light"] .page__content tr:nth-child(even) td {
+  background: rgba(76, 79, 105, 0.04);
+}
+
+html[data-theme="light"] .page__footer {
+  background: rgba(230, 233, 239, 0.92);
+}
+
+/* skin's link color (#8cd2d5) is too pale on white — targeted, readable accent */
+
+html[data-theme="light"] .pagination a,
+html[data-theme="light"] .page__footer-copyright a,
+html[data-theme="light"] .page__footer-follow a {
+  color: #1e66f5;
+}
+
+html[data-theme="light"] .pagination a:hover,
+html[data-theme="light"] .page__footer-copyright a:hover,
+html[data-theme="light"] .page__footer-follow a:hover {
+  color: #179299;
+}
+
+/* .highlight (code blocks, #181825) and .btn--* brand buttons stay dark in both themes. */
