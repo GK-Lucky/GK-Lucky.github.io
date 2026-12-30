@@ -1,6 +1,35 @@
-/* Blog reading-experience enhancements: progress bar, back-to-top, TOC scrollspy. */
+/* Blog reading-experience enhancements: progress bar, back-to-top, TOC scrollspy,
+   article sidebar layout, day/night theme watcher. */
 (function () {
   "use strict";
+
+  /* ---------- article sidebar layout ---------- */
+  /* minimal-mistakes renders <aside class="sidebar__right"><nav class="toc"> as
+     the first child of section.page__content. Move it out into a .post-layout
+     wrapper (section.page__content + aside) and flag the outer wrap, so the CSS
+     grid can pin it as a sticky right sidebar. Without JS the TOC simply stays
+     at the top of the content. */
+  (function initSidebarLayout() {
+    var content = document.querySelector(".page__content");
+    if (!content || !content.parentNode) return;
+    var aside = null;
+    var kids = content.children;
+    for (var i = 0; i < kids.length; i++) {
+      if (kids[i].tagName === "ASIDE" && kids[i].classList.contains("sidebar__right")) {
+        aside = kids[i];
+        break;
+      }
+    }
+    if (!aside) return; /* no TOC on this page */
+
+    var layout = document.createElement("div");
+    layout.className = "post-layout";
+    var wrap = content.parentNode; /* .page__inner-wrap */
+    wrap.insertBefore(layout, content);
+    layout.appendChild(content);
+    layout.appendChild(aside);
+    wrap.classList.add("has-sidebar");
+  })();
 
   /* ---------- reading progress bar ---------- */
   var bar = document.createElement("div");
@@ -76,4 +105,34 @@
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onScroll, { passive: true });
   onScroll();
+
+  /* ---------- day/night theme watcher ---------- */
+  /* Re-check the visitor's local clock every 60s; when the 06:00/18:00
+     boundary is crossed, update html[data-theme] + theme meta tags and fire
+     a document CustomEvent("themechange") — the reskin contract for Giscus
+     (and anything else listening). */
+  function themeForNow() {
+    var hour = new Date().getHours();
+    return hour >= 6 && hour < 18 ? "light" : "dark";
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    var cs = document.querySelector('meta[name="color-scheme"]');
+    if (cs) cs.setAttribute("content", theme);
+    var tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) tc.setAttribute("content", theme === "light" ? "#eff1f5" : "#11111b");
+  }
+
+  var currentTheme = themeForNow();
+  window.setInterval(function () {
+    var next = themeForNow();
+    if (next !== currentTheme) {
+      currentTheme = next;
+      applyTheme(next);
+      document.dispatchEvent(
+        new CustomEvent("themechange", { detail: { theme: next } })
+      );
+    }
+  }, 60000);
 })();
