@@ -245,6 +245,40 @@ html[data-theme="light"] .page__content h2 {
   }
 }
 
+/* [FIX · readability collapse, bb37668] The theme floats every
+   .page__inner-wrap descendant (float:inline-start; width:100%; clear:both)
+   and hangs .sidebar__right off the grid with a negative inline-end margin
+   (width:300px; margin-inline-end:-300px at >=80em). The grid container also
+   sized to fit-content under width:auto, collapsing the article track to 0
+   (one word per line, ~104k px page). Opt the grid, its items, and the
+   non-grid siblings out; verified via CDP at 1440px: article column restored
+   to 35rem, sidebar back in-track, page height 104k px -> ~14k. */
+@media (min-width: 64em) {
+  .post-layout {
+    width: 100%;
+  }
+
+  .page .page__inner-wrap .post-layout > .page__content {
+    float: none;
+    clear: none;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .post-layout > .sidebar__right {
+    width: auto;
+    margin-inline-end: 0;
+    padding-inline-start: 0;
+  }
+
+  .page .page__inner-wrap.has-sidebar > .page__share,
+  .page .page__inner-wrap.has-sidebar > .pagination,
+  .page .page__inner-wrap.has-sidebar > .page__comments {
+    float: none;
+    width: 100%;
+  }
+}
+
 :lang(zh) .page .page__inner-wrap {
   max-width: 46rem;
 }
